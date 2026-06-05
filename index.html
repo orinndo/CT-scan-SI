@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>単純CT検査 シンハラ語音声ガイド</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",sans-serif;
+background:linear-gradient(180deg,#f7fbff,#eef6ff);color:#0f172a;}
+.header{padding:18px 16px 10px;}
+.frame-title{border:2px solid #38bdf8;padding:14px 16px;border-radius:14px;background:#f8fcff;text-align:center;}
+.frame-title h1{margin:0;font-size:20px;}
+.frame-title p{margin:6px 0 0;font-size:14px;color:#475569;}
+.note{font-size:12px;color:#475569;margin:12px 16px;}
+.main{margin:0 16px 24px;padding:16px;background:#fff;border-radius:18px;box-shadow:0 8px 18px rgba(15,23,42,.08);}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+select{flex:1;max-width:100%;font-size:16px;padding:10px 36px 10px 12px;border-radius:12px;border:1px solid #cbd5f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+button{font-size:15px;padding:10px 14px;border-radius:12px;border:1px solid #cbd5f5;background:#eff6ff;}
+button:active{transform:scale(.98);}
+.label{margin-top:14px;font-size:13px;color:#475569;}
+.jp{font-size:18px;font-weight:600;margin-top:6px;}
+.si{font-size:16px;margin-top:4px;}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+audio{width:100%;margin-top:10px;}
+.status{margin-top:8px;font-size:13px;color:#475569;}
+.hint{margin-top:10px;font-size:12px;color:#64748b;}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="frame-title">
+    <h1>単純CT検査 シンハラ語音声ガイド</h1>
+    <p>සිංහල හඬ මාර්ගෝපදේශය</p>
+  </div>
+</div>
+
+<p class="note">※ iPhone / iPad / Android で再生できます。最初は「再生」を押してください。</p>
+
+<div class="main">
+  <div class="row">
+    <select id="sel"></select>
+    <button id="prev">← 前</button>
+    <button id="next">次 →</button>
+  </div>
+
+  <div class="label">日本語（内容）</div>
+  <div class="jp" id="jp"></div>
+
+  <div class="label">シンハラ語台本</div>
+  <div class="si" id="si"></div>
+
+  <div class="controls">
+    <button id="play">▶︎ 再生</button>
+    <button id="pause">⏸ 一時停止</button>
+    <button id="replay">↻ もう一度</button>
+    <button id="goUrl">言語選択画面へ戻る</button>
+  </div>
+
+  <div class="status" id="status">待機中 / සූදානම්</div>
+  <audio id="player" controls></audio>
+
+  <div class="hint">
+    再生できない場合：消音モード解除、音量、Bluetooth接続を確認してください。
+  </div>
+</div>
+
+<script>
+const STEPS = [
+ {
+  "preview": "すみません、少しよろしいですか？",
+  "jp": "すみません、少しよろしいですか？",
+  "si": "සමාවෙන්න, මොහොතක් කතා කළ හැකිද?"
+ },
+ {
+  "preview": "こちらをご覧ください。これはあなたの…",
+  "jp": "こちらをご覧ください。これはあなたのお名前と生年月日で合っていますか？",
+  "si": "කරුණාකර මෙය බලන්න. මෙහි ඇති නම සහ උපන් දිනය ඔබගේද?"
+ },
+ {
+  "preview": "お名前と生年月日を教えていただけます…",
+  "jp": "お名前と生年月日を教えていただけますか？",
+  "si": "කරුණාකර ඔබගේ නම සහ උපන් දිනය කියන්න."
+ },
+ {
+  "preview": "簡単な日本語は理解できますか？",
+  "jp": "簡単な日本語は理解できますか？",
+  "si": "සරල ජපන් භාෂාව තේරුම් ගත හැකිද?"
+ },
+ {
+  "preview": "（通訳不在時）シンハラ語の音声ガイド…",
+  "jp": "（通訳不在時）シンハラ語の音声ガイドで検査を説明します。音声の指示に従ってください。",
+  "si": "භාෂා පරිවර්තකයෙකු නොමැති අවස්ථාවක, මෙම පරීක්ෂණය සිංහල හඬ මාර්ගෝපදේශය මඟින් පැහැදිලි කරනු ඇත. කරුණාකර හඬ උපදෙස් අනුගමනය කරන්න."
+ },
+ {
+  "preview": "シンハラ語を話せる通訳を呼びますので…",
+  "jp": "シンハラ語を話せる通訳を呼びますので、しばらくお待ちください。",
+  "si": "සිංහල කතා කළ හැකි භාෂා පරිවර්තකයෙකු කැඳවන්නෙමු. කරුණාකර මොහොතක් රැඳී සිටින්න."
+ },
+ {
+  "preview": "どうぞお入りください。",
+  "jp": "どうぞお入りください。",
+  "si": "කරුණාකර ඇතුළට එන්න."
+ },
+ {
+  "preview": "これからCT検査を行います。",
+  "jp": "これからCT検査を行います。",
+  "si": "දැන් CT පරීක්ෂණය සිදු කරනු ඇත."
+ },
+ {
+  "preview": "身につけている金属製品を外してくださ…",
+  "jp": "身につけている金属製品を外してください。",
+  "si": "ඔබ පැළඳ සිටින ලෝහ ද්‍රව්‍ය ඉවත්してください."
+ },
+ {
+  "preview": "（頭部）画像に影響するため、ピアス、…",
+  "jp": "（頭部）画像に影響するため、ピアス、ネックレス、ヘアピン、ウィッグ、補聴器、入れ歯など、取り外せるものはすべて外してください。",
+  "si": "රූපවලට බලපෑම් විය හැකි නිසා, කන් ආභරණ, මාල, හිසකෙස් කටු, විග්, ශ්‍රවණ උපකරණ, දත් කට්ටල වැනි ඉවත් කළ හැකි සියල්ල ඉවත්してください."
+ },
+ {
+  "preview": "（腹部、男性）すみません、ズボンに金…",
+  "jp": "（腹部、男性）すみません、ズボンに金属があり検査に影響しますので、ベッドに寝た後、膝あたりまでズボンを下げてもらえますか？",
+  "si": "සමාවෙන්න. ඔබගේ කලිසමේ ලෝහ කොටස් තිබෙන නිසා පරීක්ෂණයට බලපෑම් විය හැක. ඇඳේ දිගා වූ පසු, කලිසම දණහිස පමණ දක්වා පහත් කළ හැකිද?"
+ },
+ {
+  "preview": "（腹部、女性）すみません、ズボンに金…",
+  "jp": "（腹部、女性）すみません、ズボンに金属があり検査に影響しますので、更衣室で検査着に着替えていただけますか？",
+  "si": "සමාවෙන්න. ඔබගේ කලිසමේ ලෝහ කොටස් තිබෙන නිසා පරීක්ෂණයට බලපෑම් විය හැක. කරුණාකර ඇඳුම් මාරු කරන කාමරයේදී පරීක්ෂණ ඇඳුමට මාරු වන්න."
+ },
+ {
+  "preview": "（着替えが必要な場合）更衣室は17番…",
+  "jp": "（着替えが必要な場合）更衣室は17番受付の隣にあります。検査着に着替えて、終わったらここに戻ってきてください。",
+  "si": "ඇඳුම් මාරු කිරීමට අවශ්‍ය නම්, ඇඳුම් මාරු කරන කාමරය අංක 17 පිළිගැනීමේ ස්ථානය අසල ඇත. පරීක්ෂණ ඇඳුමට මාරු වී අවසන් වූ පසු මෙතැනට නැවත එන්න."
+ },
+ {
+  "preview": "胸にペースメーカーやICD、CRTな…",
+  "jp": "胸にペースメーカーやICD、CRTなどの心臓の機器はありますか？",
+  "si": "ඔබගේ පපුවේ pacemaker, ICD, CRT වැනි හෘද උපකරණයක් තිබේද?"
+ },
+ {
+  "preview": "（PM、CRT-Pありの場合）では検…",
+  "jp": "（PM、CRT-Pありの場合）では検査後に心臓の機器を確認して、正常に作動しているか確認しますね。",
+  "si": "එසේ නම්, පරීක්ෂණයෙන් පසු හෘද උපකරණය පරීක්ෂා කර එය සාමාන්‍ය ලෙස ක්‍රියා කරන බව තහවුරු කරමු."
+ },
+ {
+  "preview": "（ICD、CRT-Dありの場合）では…",
+  "jp": "（ICD、CRT-Dありの場合）では検査の前後に心臓の機器を確認して、正常に作動しているか確認しますね。",
+  "si": "එසේ නම්, පරීක්ෂණයට පෙර සහ පසු හෘද උපකරණය පරීක්ෂා කර එය සාමාන්‍ය ලෙස ක්‍රියා කරන බව තහවුරු කරමු."
+ },
+ {
+  "preview": "ベッドに座って靴を脱いでください。",
+  "jp": "ベッドに座って靴を脱いでください。",
+  "si": "කරුණාකර ඇඳ මත වාඩි වී සපත්තු ඉවත් කරන්න."
+ },
+ {
+  "preview": "ベッドに仰向けで寝てください。",
+  "jp": "ベッドに仰向けで寝てください。",
+  "si": "කරුණාකර ඇඳ මත පිට පැත්තට දිගා වන්න."
+ },
+ {
+  "preview": "頭がここで足先がここです。",
+  "jp": "頭がここで足先がここです。",
+  "si": "ඔබගේ හිස මෙහි, පාද මේ පැත්තට තබන්න."
+ },
+ {
+  "preview": "少し上の方に動いてください。",
+  "jp": "少し上の方に動いてください。",
+  "si": "කරුණාකර ටිකක් ඉහළට සරන්න."
+ },
+ {
+  "preview": "少し下の方に動いてください。",
+  "jp": "少し下の方に動いてください。",
+  "si": "කරුණාකර ටිකක් පහළට සරන්න."
+ },
+ {
+  "preview": "両手を頭の上に上げてください。",
+  "jp": "両手を頭の上に上げてください。",
+  "si": "කරුණාකර අත් දෙක හිසට ඉහළින් ඔසවන්න."
+ },
+ {
+  "preview": "（頭部CTのみ）頭を動かさないでくだ…",
+  "jp": "（頭部CTのみ）頭を動かさないでください。そのままじっとしてください。",
+  "si": "කරුණාකර හිස චලනය නොකරන්න. එම තත්ත්වයේම නිශ්චලව සිටින්න."
+ },
+ {
+  "preview": "検査中にシンハラ語で息止めの指示を出…",
+  "jp": "検査中にシンハラ語で息止めの指示を出しますので、その指示に従ってください。",
+  "si": "පරීක්ෂණය අතරතුර සිංහලෙන් හුස්ම රඳවා ගැනීමේ උපදෙස් ලැබේ. කරුණාකර එම උපදෙස් අනුගමනය කරන්න."
+ },
+ {
+  "preview": "ベッドが動きます。",
+  "jp": "ベッドが動きます。",
+  "si": "ඇඳ චලනය වේ."
+ },
+ {
+  "preview": "検査が終わりました。",
+  "jp": "検査が終わりました。",
+  "si": "පරීක්ෂණය අවසන් විය."
+ },
+ {
+  "preview": "検査ご協力ありがとうございました。",
+  "jp": "検査ご協力ありがとうございました。",
+  "si": "පරීක්ෂණයට සහයෝගය දැක්වූවාට ස්තුතියි."
+ },
+ {
+  "preview": "ベッドが停止するまでは寝たままでお願…",
+  "jp": "ベッドが停止するまでは寝たままでお願いします。",
+  "si": "ඇඳ සම්පූර්ණයෙන් නතර වන තුරු දිගා වී සිටින්න."
+ },
+ {
+  "preview": "（PMやICDがある場合）今から、心…",
+  "jp": "（PMやICDがある場合）今から、心臓の機械が正常に作動しているか確認しますね。",
+  "si": "දැන් හෘද උපකරණය සාමාන්‍ය ලෙස ක්‍රියා කරනවාදැයි පරීක්ෂා කරමු."
+ },
+ {
+  "preview": "ゆっくり体を起こしてください。",
+  "jp": "ゆっくり体を起こしてください。",
+  "si": "කරුණාකර සෙමින් ඉඳගන්න."
+ },
+ {
+  "preview": "次は診察がありますので、10番へ行っ…",
+  "jp": "次は診察がありますので、10番へ行ってこのファイルを提出してください。",
+  "si": "ඊළඟට වෛද්‍යවරයාගේ පරීක්ෂාව ඇත. කරුණාකර අංක 10 වෙත ගොස් මෙම ෆයිල් එක භාර දෙන්න."
+ },
+ {
+  "preview": "19番または20番の検査室の前でお待…",
+  "jp": "19番または20番の検査室の前でお待ちください。",
+  "si": "කරුණාකර අංක 19 හෝ 20 පරීක්ෂණ කාමරය ඉදිරිපිට රැඳී සිටින්න."
+ },
+ {
+  "preview": "23番の検査室の前でお待ちください。",
+  "jp": "23番の検査室の前でお待ちください。",
+  "si": "කරුණාකර අංක 23 පරීක්ෂණ කාමරය ඉදිරිපිට රැඳී සිටින්න."
+ },
+ {
+  "preview": "15番の検査室の前でお待ちください。",
+  "jp": "15番の検査室の前でお待ちください。",
+  "si": "කරුණාකර අංක 15 පරීක්ෂණ කාමරය ඉදිරිපිට රැඳී සිටින්න."
+ },
+ {
+  "preview": "（着替えていい場合）もう着替えてもい…",
+  "jp": "（着替えていい場合）もう着替えてもいいですよ。",
+  "si": "දැන් ඔබට නැවත ඔබගේ ඇඳුම් මාරු කරගත හැක."
+ },
+ {
+  "preview": "（他検査がある場合）まだ他の検査が残…",
+  "jp": "（他検査がある場合）まだ他の検査が残っています。",
+  "si": "තවත් පරීක්ෂණයක් ඉතිරිව ඇත."
+ },
+ {
+  "preview": "（他検査がある場合）まだ着替えないで…",
+  "jp": "（他検査がある場合）まだ着替えないでください。",
+  "si": "කරුණාකර තවමත් ඔබගේ ඇඳුම් මාරු නොකරන්න."
+ },
+ {
+  "preview": "お大事になさってください。",
+  "jp": "お大事になさってください。",
+  "si": "කරුණාකර සුවයෙන් සිටින්න."
+ }
+];
+
+const sel=document.getElementById('sel'),
+jp=document.getElementById('jp'),
+si=document.getElementById('si'),
+player=document.getElementById('player'),
+status=document.getElementById('status');
+
+STEPS.forEach((s,i)=>{
+ const o=document.createElement('option');
+ o.value=i;
+ o.textContent=`${String(i+1).padStart(2,'0')}｜${s.jp}`;
+ sel.appendChild(o);
+});
+
+let idx=0;
+function load(i){
+ idx=Math.max(0,Math.min(STEPS.length-1,i));
+ sel.value=idx;
+ jp.textContent=STEPS[idx].jp;
+ si.textContent=STEPS[idx].si;
+ player.src=`audio/step_${String(idx+1).padStart(2,'0')}.m4a`;
+ status.textContent="待機中 / සූදානම්";
+}
+sel.onchange=()=>load(parseInt(sel.value));
+document.getElementById('prev').onclick=()=>load(idx-1);
+document.getElementById('next').onclick=()=>load(idx+1);
+document.getElementById('play').onclick=()=>player.play();
+document.getElementById('pause').onclick=()=>player.pause();
+document.getElementById('replay').onclick=()=>{player.currentTime=0;player.play();}
+document.getElementById('goUrl').onclick=()=>{location.href="https://orinndo.github.io/CT-language-selection/";};
+player.onplay=()=>status.textContent="再生中 / වාදනය වෙමින්";
+player.onpause=()=>status.textContent="一時停止 / තාවකාලිකව නවතා ඇත";
+player.onended=()=>status.textContent="待機中 / සූදානම්";
+load(0);
+</script>
+</body>
+</html>
